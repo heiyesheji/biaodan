@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>库存管理系统-最终精修版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        html, body { height: 100%; margin: 0; overflow: hidden; background-color: #f0f2f5; font-family: -apple-system, sans-serif; }
+        
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+
+        /* 顶部固定遮罩：防止内容穿透，颜色与白色卡片一致 */
+        .top-mask {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 16px;
+            background-color: #ffffff; 
+            z-index: 60;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+        }
+
+        .sticky-thead th {
+            position: sticky;
+            top: 0; 
+            z-index: 50;
+            background-color: #f9fafb;
+            color: #333333;
+            font-weight: 400;
+            white-space: nowrap;
+            box-shadow: inset 0 -1px 0 #edf2f7;
+        }
+
+        .sticky-thead th:first-child { border-top-left-radius: 4px; }
+        .sticky-thead th:last-child { border-top-right-radius: 4px; }
+
+        .text-custom-main { color: #333333 !important; font-weight: 400 !important; }
+        .text-action { color: #FF8800 !important; }
+    </style>
+</head>
+<body class="flex flex-col py-6">
+
+    <div class="relative flex-grow mx-6 bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col overflow-hidden">
+        
+        <div class="top-mask"></div>
+
+        <div class="flex-grow overflow-auto custom-scroll px-4 pb-4 pt-4"> 
+            <table class="w-full text-left border-collapse table-fixed">
+                <thead class="sticky-thead">
+                    <tr class="text-sm">
+                        <th class="py-4 pl-[24px]">字段名称</th>
+                        <th class="py-4">字段名称</th>
+                        <th class="py-4">字段名称</th>
+                        <th class="py-4">字段名称</th>
+                        <th class="py-4">字段名称</th>
+                        <th class="py-4">字段名称</th>
+                        <th class="py-4">字段名称</th>
+                        <th class="py-4">字段名称</th>
+                        <th class="py-4">字段名称</th>
+                        <th class="py-4">字段名称</th>
+                        <th class="py-4 w-[80px]">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="dataTable" class="divide-y divide-gray-50 text-sm text-custom-main">
+                </tbody>
+            </table>
+        </div>
+
+        <div class="shrink-0 px-6 py-6 border-t border-gray-50 bg-white flex justify-between items-center">
+            <div class="text-sm text-gray-500">
+                共 <span id="totalNum" class="font-medium text-gray-900">500</span> 条记录
+            </div>
+            
+            <div class="flex items-center gap-8">
+                <div class="flex items-center gap-2 text-sm text-gray-500">
+                    <select id="pageSize" onchange="initPage()" class="bg-gray-50 border border-gray-200 rounded px-2 py-1.5 outline-none focus:ring-1 focus:ring-[#FF8800] cursor-pointer">
+                        <option value="50" selected>50 条/页</option>
+                        <option value="100">100 条/页</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="movePage(-1)" class="p-2 border rounded-md hover:bg-gray-50 disabled:opacity-20 transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                    </button>
+                    <span id="pageState" class="text-sm font-semibold text-gray-700 min-w-[70px] text-center">1 / 10</span>
+                    <button onclick="movePage(1)" class="p-2 border rounded-md hover:bg-gray-50 disabled:opacity-20 transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                    </button>
+                </div>
+
+                <div class="text-sm text-gray-500 flex items-center gap-2">
+                    前往 <input id="jumpPage" type="number" class="w-14 border border-gray-200 rounded px-2 py-1.5 text-center outline-none focus:border-[#FF8800]"> 页
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let current = 1;
+        const total = 500;
+
+        function render() {
+            const size = parseInt(document.getElementById('pageSize').value);
+            const body = document.getElementById('dataTable');
+            body.innerHTML = '';
+
+            for (let i = 0; i < size; i++) {
+                body.innerHTML += `
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="py-4 pl-[24px] truncate pr-2">字段内容</td>
+                        <td class="py-4 truncate pr-2">字段内容</td>
+                        <td class="py-4 truncate pr-2">字段内容</td>
+                        <td class="py-4 truncate pr-2">字段内容</td>
+                        <td class="py-4 truncate pr-2">字段内容</td>
+                        <td class="py-4 truncate pr-2">字段内容</td>
+                        <td class="py-4 truncate pr-2">字段内容</td>
+                        <td class="py-4 truncate pr-2">字段内容</td>
+                        <td class="py-4 truncate pr-2">字段内容</td>
+                        <td class="py-4 truncate pr-2">字段内容</td>
+                        <td class="py-4"><button class="text-action hover:opacity-80 transition-all">编辑</button></td>
+                    </tr>
+                `;
+            }
+            updatePagination();
+        }
+
+        function updatePagination() {
+            const size = parseInt(document.getElementById('pageSize').value);
+            const max = Math.ceil(total / size);
+            document.getElementById('pageState').innerText = `${current} / ${max}`;
+            document.getElementById('jumpPage').value = current;
+        }
+
+        function movePage(step) {
+            const size = parseInt(document.getElementById('pageSize').value);
+            const max = Math.ceil(total / size);
+            if ((current + step) >= 1 && (current + step) <= max) {
+                current += step;
+                render();
+                document.querySelector('.overflow-auto').scrollTop = 0;
+            }
+        }
+
+        function initPage() {
+            current = 1;
+            render();
+        }
+
+        document.getElementById('jumpPage').onchange = (e) => {
+            const val = parseInt(e.target.value);
+            const size = parseInt(document.getElementById('pageSize').value);
+            const max = Math.ceil(total / size);
+            if (val >= 1 && val <= max) {
+                current = val;
+                render();
+            }
+        };
+
+        render();
+    </script>
+</body>
+</html>
